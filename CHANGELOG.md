@@ -4,6 +4,8 @@
 
 ## À venir
 
+- **Les libellés restent en place** : un libellé ajouté à une conversation Gmail ne disparaît plus une seconde après. Si le serveur refuse un libellé, un message vous le dit au lieu de l’enlever sans prévenir.
+
 ## 0.2.6 — 25 novembre 2026
 
 - **Images dans vos messages et vos modèles** : collez une image, glissez-la dans le texte ou utilisez le bouton « Image ». Elle s’affiche dans le message chez le destinataire, pas en pièce jointe. Les photos très grandes sont réduites.
