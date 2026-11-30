@@ -28,7 +28,7 @@ export function isInFlight(messageId: string): boolean {
   return inFlight.has(messageId)
 }
 
-function markInFlight(ids: string[], delta: 1 | -1): void {
+export function markInFlight(ids: string[], delta: 1 | -1): void {
   for (const id of ids) {
     const n = (inFlight.get(id) ?? 0) + delta
     if (n > 0) inFlight.set(id, n)
