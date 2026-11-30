@@ -4,6 +4,8 @@
 
 ## À venir
 
+## 0.2.7 — 30 novembre 2026
+
 - **Les libellés restent en place** : un libellé ajouté à une conversation Gmail ne disparaît plus une seconde après. Si le serveur refuse un libellé, un message vous le dit au lieu de l’enlever sans prévenir.
 
 ## 0.2.6 — 25 novembre 2026
