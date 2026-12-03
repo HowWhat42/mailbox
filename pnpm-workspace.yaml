@@ -4,5 +4,5 @@ allowBuilds:
 
 overrides:
   # GHSA: minimatch >=7 <11.0.1 can be slowed to a crawl by crafted patterns (electron-builder deps).
-  '@electron/universal>minimatch': ^11.0.1
+  '@electron/universal>minimatch': ^11.0.10
   'app-builder-lib>minimatch': ^11.0.1
