@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { Attendee, CalendarSource, EventInput, ResponseStatus } from '@shared/types'
+import type { Address, Attendee, CalendarSource, EventInput, ResponseStatus } from '@shared/types'
 import { findMeeting } from '@shared/meeting'
 import { googleTokenForSource } from './sources'
 import type { RemoteCalendar, RemoteEvent } from './types'
@@ -141,7 +141,7 @@ export async function googleEvents(source: CalendarSource, calendarId: string, s
   return out
 }
 
-function body(input: EventInput): string {
+function body(input: EventInput, attendees?: GAttendee[]): string {
   return JSON.stringify({
     summary: input.title,
     location: input.location,
@@ -149,23 +149,53 @@ function body(input: EventInput): string {
     start: toGTime(input.start, input.allDay),
     end: toGTime(input.end, input.allDay),
     // Google creates the Meet room itself; the link comes back with the event (hangoutLink).
-    ...(input.addMeet ? { conferenceData: { createRequest: { requestId: randomUUID(), conferenceSolutionKey: { type: 'hangoutsMeet' } } } } : {})
+    ...(input.addMeet ? { conferenceData: { createRequest: { requestId: randomUUID(), conferenceSolutionKey: { type: 'hangoutsMeet' } } } } : {}),
+    ...(attendees ? { attendees } : {})
   })
 }
 
-/** conferenceDataVersion=1 is what lets the API create (and keep) the Meet room. */
-const withMeet = (path: string, input: EventInput): string =>
-  input.addMeet ? `${path}${path.includes('?') ? '&' : '?'}conferenceDataVersion=1` : path
+/** The guest list from the form, keeping Google's own entries (answers, organizer, rooms) for people already on it. */
+function mergeAttendees(existing: GAttendee[], wanted: Address[]): GAttendee[] {
+  const listed = new Set(wanted.map((a) => a.address.toLowerCase()))
+  const known = new Set(existing.map((a) => a.email.toLowerCase()))
+  return [
+    ...existing.filter((a) => a.self || a.organizer || a.resource || listed.has(a.email.toLowerCase())),
+    ...wanted.filter((a) => !known.has(a.address.toLowerCase())).map((a) => ({ email: a.address, ...(a.name ? { displayName: a.name } : {}) }))
+  ]
+}
+
+/**
+ * conferenceDataVersion=1 is what lets the API create (and keep) the Meet room;
+ * sendUpdates=all e-mails the invitation (or the change) to the guests.
+ */
+function writePath(path: string, input: EventInput, notify: boolean): string {
+  const params = new URLSearchParams()
+  if (input.addMeet) params.set('conferenceDataVersion', '1')
+  if (notify) params.set('sendUpdates', 'all')
+  return params.size ? `${path}?${params}` : path
+}
 
 const eventPath = (calendarId: string, eventId: string): string =>
   `/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`
 
 export async function googleCreate(source: CalendarSource, calendarId: string, input: EventInput): Promise<void> {
-  await call(source, withMeet(`/calendars/${encodeURIComponent(calendarId)}/events`, input), { method: 'POST', body: body(input) })
+  const attendees = input.attendees?.length ? mergeAttendees([], input.attendees) : undefined
+  await call(source, writePath(`/calendars/${encodeURIComponent(calendarId)}/events`, input, !!attendees), {
+    method: 'POST',
+    body: body(input, attendees)
+  })
 }
 
 export async function googleUpdate(source: CalendarSource, calendarId: string, eventId: string, input: EventInput): Promise<void> {
-  await call(source, withMeet(eventPath(calendarId, eventId), input), { method: 'PATCH', body: body(input) })
+  let attendees: GAttendee[] | undefined
+  let notify = false
+  if (input.attendees) {
+    const existing = (await call<GEvent>(source, eventPath(calendarId, eventId))).attendees ?? []
+    attendees = mergeAttendees(existing, input.attendees)
+    // Removed guests hear about it too, so notify whenever someone was or is on the list.
+    notify = [...existing, ...attendees].some((a) => !a.self && !a.resource)
+  }
+  await call(source, writePath(eventPath(calendarId, eventId), input, notify), { method: 'PATCH', body: body(input, attendees) })
 }
 
 export async function googleDelete(source: CalendarSource, calendarId: string, eventId: string): Promise<void> {

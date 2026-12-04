@@ -156,7 +156,7 @@ export function CalendarView() {
       else toast('Aucun agenda modifiable : les abonnements sont en lecture seule.', 'error')
       return
     }
-    setEditor({ id: null, input: { calendarId: writable[0].id, title: '', location: '', description: '', start: s, end: e, allDay } })
+    setEditor({ id: null, input: { calendarId: writable[0].id, title: '', location: '', description: '', start: s, end: e, allDay, attendees: [] } })
   }
   const newNow = (): void => {
     const s = Math.ceil(Date.now() / 1_800_000) * 1_800_000
@@ -254,7 +254,8 @@ export function CalendarView() {
         description: e.description,
         start: e.start,
         end: e.end,
-        allDay: e.allDay
+        allDay: e.allDay,
+        attendees: e.attendees.filter((a) => !a.self).map((a) => ({ name: a.name, address: a.email }))
       },
       recurring: e.recurring,
       meetingUrl: e.meetingUrl

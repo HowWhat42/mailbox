@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { MapPin, Repeat, Video } from 'lucide-react'
+import { MapPin, Repeat, Users, Video } from 'lucide-react'
 import type { Calendar, EventInput } from '@shared/types'
 import { api, confirmDialog, useStore } from '../store'
 import { Label, Modal, fieldCls } from '../components/Modal'
+import { RecipientInput, isValidAddress } from '../components/RecipientInput'
 import { Select, Toggle } from '../components/ui/Controls'
 import { DatePicker, TimePicker } from '../components/ui/DateTime'
 
@@ -51,7 +52,9 @@ export function EventEditor({
 
   // All-day events store an exclusive end (next midnight); the form shows the inclusive last day.
   const endShown = input.allDay ? input.end - DAY : input.end
-  const invalid = input.end <= input.start
+  const badTime = input.end <= input.start
+  const badGuest = (input.attendees ?? []).some((a) => !isValidAddress(a))
+  const invalid = badTime || badGuest
 
   const save = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
@@ -135,7 +138,7 @@ export function EventEditor({
               </div>
             )}
           </div>
-          {invalid && <p className="pl-12 text-[12px] text-danger">La fin doit être après le début.</p>}
+          {badTime && <p className="pl-12 text-[12px] text-danger">La fin doit être après le début.</p>}
           {!readOnly && (
             <div className="pl-12 pt-1">
               <Toggle
@@ -202,6 +205,24 @@ export function EventEditor({
               />
             </div>
           )
+        )}
+        {!readOnly && (
+          // Not a <label>: it would forward clicks to the first chip's remove button.
+          <div>
+            <span className="mb-1.5 flex items-center gap-1.5 text-[12.5px] text-fg-2">
+              <Users size={13} className="text-muted" /> Invités
+            </span>
+            <div className="flex rounded-md border border-line bg-panel px-2 focus-within:border-accent focus-within:shadow-[0_0_0_3px_var(--accent-soft)]">
+              <RecipientInput ariaLabel="Invités" value={input.attendees ?? []} onChange={(v) => set('attendees', v)} />
+            </div>
+            <p className={`mt-1 text-[11.5px] ${badGuest ? 'text-danger' : 'text-muted'}`}>
+              {badGuest
+                ? 'Une adresse e-mail est invalide.'
+                : (input.attendees?.length ?? 0) > 0
+                  ? 'Ils recevront l’invitation par e-mail à l’enregistrement.'
+                  : 'Ajoutez une ou plusieurs adresses e-mail.'}
+            </p>
+          </div>
         )}
         <Label text="Notes">
           <textarea

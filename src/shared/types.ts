@@ -295,6 +295,8 @@ export interface EventInput {
   allDay: boolean
   /** Google calendars: create a Google Meet room for the event. */
   addMeet?: boolean
+  /** Guests to invite by e-mail. Left out = keep the event's guest list as is. */
+  attendees?: Address[]
 }
 
 export type ThemeMode = 'dark' | 'light' | 'system'
