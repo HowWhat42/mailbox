@@ -4,6 +4,8 @@
 
 ## À venir
 
+- **Inviter des personnes à un événement** : dans l’agenda, ajoutez une ou plusieurs adresses e-mail dans « Invités ». Elles reçoivent l’invitation par e-mail, avec le lien Google Meet si vous en avez ajouté un.
+
 ## 0.2.7 — 30 novembre 2026
 
 - **Les libellés restent en place** : un libellé ajouté à une conversation Gmail ne disparaît plus une seconde après. Si le serveur refuse un libellé, un message vous le dit au lieu de l’enlever sans prévenir.
