@@ -4,6 +4,8 @@
 
 ## À venir
 
+## 0.2.8 — 4 décembre 2026
+
 - **Inviter des personnes à un événement** : dans l’agenda, ajoutez une ou plusieurs adresses e-mail dans « Invités ». Elles reçoivent l’invitation par e-mail, avec le lien Google Meet si vous en avez ajouté un.
 
 ## 0.2.7 — 30 novembre 2026
