@@ -46,7 +46,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-virtual": "^3.14.26",
     "@types/mailparser": "^3.9.0",
-    "@types/node": "^24.19.2",
+    "@types/node": "^26.6.11",
     "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
