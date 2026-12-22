@@ -4,6 +4,8 @@
 
 ## À venir
 
+## 0.2.9 — 22 décembre 2026
+
 - **Les nouvelles réponses restent visibles.** Si une réponse arrive pendant le délai d’annulation d’un archivage ou d’un déplacement, elle reste dans la boîte de réception. Vous recevez aussi les notifications lorsque la boîte était vide.
 - **Lecture en arrière-plan.** Si une réponse arrive dans une conversation ouverte pendant que vous utilisez une autre application, elle reste non lue jusqu’au retour dans Mailbox.
 
