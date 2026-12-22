@@ -4,6 +4,9 @@
 
 ## À venir
 
+- **Les nouvelles réponses restent visibles.** Si une réponse arrive pendant le délai d’annulation d’un archivage ou d’un déplacement, elle reste dans la boîte de réception. Vous recevez aussi les notifications lorsque la boîte était vide.
+- **Lecture en arrière-plan.** Si une réponse arrive dans une conversation ouverte pendant que vous utilisez une autre application, elle reste non lue jusqu’au retour dans Mailbox.
+
 ## 0.2.8 — 4 décembre 2026
 
 - **Inviter des personnes à un événement** : dans l’agenda, ajoutez une ou plusieurs adresses e-mail dans « Invités ». Elles reçoivent l’invitation par e-mail, avec le lien Google Meet si vous en avez ajouté un.

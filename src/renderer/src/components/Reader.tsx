@@ -353,6 +353,7 @@ export function Reader() {
   useEffect(() => {
     if (!accountId || !threadId || !key) return
     let cancelled = false
+    const listeners = new AbortController()
     let markTimer: ReturnType<typeof setTimeout> | undefined
     api.mail
       .thread(accountId, threadId)
@@ -363,20 +364,33 @@ export function Reader() {
         scroller.current?.scrollTo({ top: 0 })
         const delay = useStore.getState().settings?.markReadDelay ?? 0
         if (delay >= 0) {
-          markTimer = setTimeout(() => {
-            const current = useStore.getState().threads.find((t) => t.accountId === accountId && t.threadId === threadId)
-            if (current?.unread && current.folderRole !== 'drafts') void useStore.getState().act([current], 'read')
-          }, delay)
+          const scheduleRead = (): void => {
+            clearTimeout(markTimer)
+            markTimer = setTimeout(() => {
+              if (!document.hasFocus()) return
+              listeners.abort()
+              const current = useStore.getState().threads.find((t) => t.accountId === accountId && t.threadId === threadId)
+              if (current?.unread && current.folderRole !== 'drafts') {
+                // A reply synced during the delay wasn't necessarily displayed.
+                const ids = msgs.filter((m) => m.unread).map((m) => m.id)
+                if (ids.length) void api.mail.act(ids, 'read').catch((err: Error) => useStore.getState().toast(err.message, 'error'))
+              }
+            }, delay)
+          }
+          window.addEventListener('focus', scheduleRead, { signal: listeners.signal })
+          window.addEventListener('blur', () => clearTimeout(markTimer), { signal: listeners.signal })
+          if (document.hasFocus()) scheduleRead()
         }
       })
       .catch((e: Error) => !cancelled && setLoaded({ key, messages: null, error: e.message }))
     return () => {
       cancelled = true
+      listeners.abort()
       clearTimeout(markTimer)
     }
     // `online` is a trigger: coming back online reloads bodies that couldn't download.
     // oxlint-disable-next-line react/exhaustive-effect-dependencies
-  }, [accountId, threadId, key, online])
+  }, [accountId, threadId, key, online, thread?.messageId, thread?.maxUid])
 
   if (!thread) {
     return (

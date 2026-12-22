@@ -56,6 +56,9 @@ type Mode = 'mail' | 'calendar' | 'settings'
 export type SettingsSection = 'general' | 'appearance' | 'notifications' | 'inbox' | 'calendars' | 'ai' | 'shortcuts' | `account:${string}`
 
 const PAGE = 150
+// A reply gets a higher IMAP UID even if its Date header predates the archived message.
+const pendingMoveKey = (t: ThreadSummary): string => JSON.stringify([threadKey(t), t.folderId, t.maxUid])
+
 const MOVE_ACTIONS = new Set<MessageAction>(['archive', 'trash', 'junk', 'move'])
 
 const ACTION_DONE: Partial<Record<MessageAction, [string, string]>> = {
@@ -326,7 +329,7 @@ export const useStore = create<State>((set, get) => ({
     if (get().view !== view || get().filter !== filter || get().category !== category) return
     set({ bundles })
     const hidden = get().hidden
-    const visible = threads.filter((t) => !hidden.has(threadKey(t)))
+    const visible = threads.filter((t) => !hidden.has(pendingMoveKey(t)))
     const keys = new Set(visible.map(threadKey))
     set({ folders, threads: visible, counts, checked: new Set([...get().checked].filter((k) => keys.has(k))) })
   },
@@ -468,7 +471,7 @@ export const useStore = create<State>((set, get) => ({
     if (!list.length) return
     const keys = new Set(list.map(threadKey))
     const run = (): Promise<unknown> =>
-      Promise.all(list.map((t) => api.mail.actThread(t.accountId, t.threadId, t.folderId, action, destFolderId))).catch((err: Error) => {
+      Promise.all(list.map((t) => api.mail.actThread(t.accountId, t.threadId, t.folderId, action, destFolderId, t.maxUid))).catch((err: Error) => {
         get().toast(err.message, 'error')
         void get().refreshMail()
       })
@@ -487,17 +490,21 @@ export const useStore = create<State>((set, get) => ({
     const rest = threads.filter((t) => !keys.has(threadKey(t)))
     const nextSelected =
       selected && keys.has(selected) ? (rest[Math.min(idx, rest.length - 1)] ? threadKey(rest[Math.min(idx, rest.length - 1)]) : null) : selected
-    set({ threads: rest, selected: nextSelected, checked: new Set(), hidden: new Set([...get().hidden, ...keys]) })
+    const versions = list.map(pendingMoveKey)
+    set({ threads: rest, selected: nextSelected, checked: new Set(), hidden: new Set([...get().hidden, ...versions]) })
 
     const id = ++pendingId
     const unhide = (): void => {
       const hidden = new Set(get().hidden)
-      for (const k of keys) hidden.delete(k)
+      for (const k of versions) hidden.delete(k)
       set({ hidden })
     }
     const commit = (): void => {
       pending.delete(id)
-      void run().finally(unhide)
+      void run().finally(() => {
+        unhide()
+        void get().refreshMail()
+      })
     }
     const undoMs = (get().settings?.undoSeconds ?? 5) * 1000
     pending.set(id, { timer: setTimeout(commit, undoMs), commit })

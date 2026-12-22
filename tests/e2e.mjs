@@ -34,7 +34,7 @@ await smtp.sendMail({
   inReplyTo: first.messageId,
   references: [first.messageId]
 })
-await smtp.sendMail({
+const invoice = await smtp.sendMail({
   from: 'Facturation <factures@example.org>',
   to: account.user,
   subject: 'Votre facture de novembre',
@@ -133,12 +133,38 @@ await page.keyboard.press('z')
 await page.waitForSelector('[role=option]:has-text("facture")')
 step('archive is undoable with Z')
 await page.click('[role=option]:has-text("facture")')
+// Keep the undo window open long enough to sync a reply before the move commits.
+await page.evaluate(() => window.mailbox.settings.set({ undoSeconds: 30 }))
 await page.keyboard.press('e')
-await page.waitForTimeout(6500)
-await page.click('button[aria-label=Synchroniser]')
-await page.waitForTimeout(3000)
-if (await hasFacture()) throw new Error('archive did not reach the server')
-step('archive committed after the undo window')
+await page.waitForSelector('text=Conversation archivée')
+await smtp.sendMail({
+  from: 'Paul <paul@example.org>',
+  to: account.user,
+  subject: 'Re: Votre facture de novembre',
+  text: 'Peux-tu valider le montant ?',
+  inReplyTo: invoice.messageId,
+  references: [invoice.messageId]
+})
+await page.evaluate(() => window.mailbox.mail.sync())
+const invoiceInInbox = async () => {
+  const inboxThreads = await window.mailbox.mail.list({ type: 'unified', role: 'inbox' }, 'all', 'all', 100)
+  return inboxThreads.find((row) => row.subject.includes('facture'))
+}
+const before = await page.evaluate(invoiceInInbox)
+if (before?.count !== 2) throw new Error('reply was not synced during the undo window')
+await page.waitForSelector('[role=option]:has-text("facture")', { timeout: 5000 })
+await page.waitForFunction(
+  async (id) => {
+    const inboxThreads = await window.mailbox.mail.list({ type: 'unified', role: 'inbox' }, 'all', 'all', 100)
+    return inboxThreads.find((row) => row.threadId === id)?.count === 1
+  },
+  before.threadId,
+  { timeout: 40000 }
+)
+await page.evaluate(() => window.mailbox.mail.sync())
+const after = await page.evaluate(invoiceInInbox)
+if (after?.count !== 1 || !after.unread || after.from.address !== 'paul@example.org') throw new Error('archive swallowed the new reply')
+step('archive committed and the new reply stayed unread in the inbox')
 
 await page.click('[role=option] >> nth=0', { button: 'right' })
 await page.waitForSelector('[role=menu]')

@@ -288,7 +288,8 @@ export async function syncFolder(client: ImapFlow, account: Account, folder: Fol
     const minLocal = kept.length ? kept.reduce((a, b) => Math.min(a, b)) : 0
     let fresh = remoteUids.filter((uid) => !localSet.has(uid) && uid > minLocal).toSorted((a, b) => b - a)
     fresh = fresh.slice(0, account.syncDepth || INITIAL_WINDOW)
-    const notifyNew = folder.role === 'inbox' && kept.length > 0
+    // An empty inbox can already be synced. Only suppress initial imports and UID resets.
+    const notifyNew = folder.role === 'inbox' && folder.uidvalidity === uidvalidity
     const newUnread: Incoming[] = []
     const rules = listRules()
     const contacts = knownContacts(account.id)

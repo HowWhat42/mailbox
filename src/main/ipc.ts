@@ -144,8 +144,8 @@ const handlers: Handlers = {
     },
     thread: (accountId, threadId) => threadMessages(accountId, threadId),
     act: (ids, action) => applyAction(ids, action),
-    actThread: (accountId, threadId, folderId, action, destFolderId) =>
-      applyAction(threadTargets(accountId, threadId, folderId, action), action, destFolderId),
+    actThread: (accountId, threadId, folderId, action, destFolderId, maxUid) =>
+      applyAction(threadTargets(accountId, threadId, folderId, action, maxUid), action, destFolderId),
     send: (msg) => sendOrQueue(msg),
     queue: async () => ({ actions: pendingActionCount(), outbox: outbox() }),
     takeFromOutbox: async (id) => takeFromOutbox(id),

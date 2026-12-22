@@ -240,7 +240,13 @@ async function serverAction(
 }
 
 /** Resolves a thread-level action to concrete message ids. */
-export function threadTargets(accountId: string, threadId: string, folderId: string, action: MessageAction): string[] {
+export function threadTargets(
+  accountId: string,
+  threadId: string,
+  folderId: string,
+  action: MessageAction,
+  maxUid = Number.MAX_SAFE_INTEGER
+): string[] {
   const db = getDb()
   if (action === 'read' || action === 'unread' || action === 'unflag') {
     return (db.prepare('SELECT id FROM messages WHERE account_id = ? AND thread_id = ?').all(accountId, threadId) as { id: string }[]).map(
@@ -254,7 +260,9 @@ export function threadTargets(accountId: string, threadId: string, folderId: str
     return latest ? [latest.id] : []
   }
   return (
-    db.prepare('SELECT id FROM messages WHERE account_id = ? AND thread_id = ? AND folder_id = ?').all(accountId, threadId, folderId) as {
+    db
+      .prepare('SELECT id FROM messages WHERE account_id = ? AND thread_id = ? AND folder_id = ? AND uid <= ?')
+      .all(accountId, threadId, folderId, maxUid) as {
       id: string
     }[]
   ).map((r) => r.id)

@@ -25,6 +25,7 @@ interface SummaryRow {
   from_addr: string
   to_json: string
   date: number
+  max_uid: number
   cnt: number
   any_unread: number
   any_flagged: number
@@ -46,6 +47,7 @@ function summaries(where: string, params: (string | number)[], limit: number): T
          SELECT v.*,
            row_number() OVER w_desc AS rn,
            count(*) OVER w AS cnt,
+           max(uid) OVER (PARTITION BY folder_id, thread_id) AS max_uid,
            max(unread) OVER w AS any_unread,
            max(flagged) OVER w AS any_flagged,
            max(has_attachments) OVER w AS any_att,
@@ -62,6 +64,7 @@ function summaries(where: string, params: (string | number)[], limit: number): T
     threadId: r.thread_id,
     accountId: r.account_id,
     messageId: r.id,
+    maxUid: r.max_uid,
     folderId: r.folder_id,
     folderRole: r.role,
     subject: r.subject,

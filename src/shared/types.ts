@@ -94,6 +94,7 @@ export interface ThreadSummary {
   threadId: string
   accountId: string
   messageId: string
+  maxUid: number
   subject: string
   snippet: string
   from: Address
@@ -477,7 +478,7 @@ export interface MailboxApi {
     bundleAct(view: MailView, category: MailCategory, action: 'read' | 'archive'): Promise<number>
     thread(accountId: string, threadId: string): Promise<MessageDetail[]>
     act(messageIds: string[], action: MessageAction): Promise<void>
-    actThread(accountId: string, threadId: string, folderId: string, action: MessageAction, destFolderId?: string): Promise<void>
+    actThread(accountId: string, threadId: string, folderId: string, action: MessageAction, destFolderId?: string, maxUid?: number): Promise<void>
     /** 'queued' when offline: the message waits in the outbox. */
     send(msg: OutgoingMessage): Promise<'sent' | 'queued'>
     queue(): Promise<{ actions: number; outbox: QueuedSend[] }>
